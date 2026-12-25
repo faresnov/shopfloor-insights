@@ -45,6 +45,42 @@ The fictional cases in `web/analytics.test.mjs` use a 07:00 UTC day start.
 
 Empty filters return zero counts and null percentages. Invalid rows and duplicate IDs are reported rather than silently treated as pass. Reports and JSON files can contain input labels; keep authorized real reports local.
 
+### Reproduce a CSV problem in the browser
+
+**Direct CSV import.** Save these fictional records as `shift.csv` in UTF-8.
+Under **Import a test CSV or Excel workbook**, choose the CSV directly.
+This route expects the seven standard column names below. Leave the filters
+clear and look for `shift.csv · 2 valid attempts`. Start each check with a
+fresh copy of the original three lines.
+
+```csv
+attempt_id,timestamp,line,variant,unit_id,outcome,fault
+A1,2026-01-01T08:00:00Z,L1,X,U1,PASS,
+A2,2026-01-01T08:01:00Z,L1,X,U2,FAIL,ALIGN
+```
+
+| Change only this | What the browser shows | How to fix it |
+| --- | --- | --- |
+| Remove `,fault` from the header | `Missing columns: fault Previous analysis retained.` | Restore the header even if every test passed. |
+| Replace `ALIGN` with `"ALIGN` | `Unclosed quoted CSV value. Previous analysis retained.` | Close the quote or remove it. |
+| Change the second timestamp to `2026-02-30T08:01:00Z` | `shift.csv · 1 valid attempts` and `1 invalid rows excluded` | Check the calendar date and keep the time zone. |
+| Change `A2` to `A1` | `shift.csv · 1 valid attempts` and `1 duplicate attempts excluded` | The first valid row wins. Give each genuine retest a distinct attempt ID. |
+| Delete `ALIGN` but keep the trailing comma | `shift.csv · 2 valid attempts` and a failure under `UNCLASSIFIED` | The failure still counts. Supply the fault label when known. |
+
+**Different headers or an Excel workbook.** Open **Map columns · CSV or
+Excel (.xlsx)** and use **Choose CSV or XLSX**. For a workbook, select the
+**Worksheet** containing the attempts. Opening an XLSX from the main file
+picker also opens this panel. Match each of the seven fields to a separate
+source column. For example, rename `fault` to `reason` in the original CSV,
+map `reason` to `fault`, then click **Validate & import**. Expect
+`shift.csv (mapped) · 2 valid attempts`. If a column is absent, add it first.
+Mapping can match a different name but cannot supply a missing column.
+
+A rejected file leaves the previous charts on screen. Check the message
+before interpreting the charts. Keep original exports and generated reports
+on an approved local drive. Use the offline HTML and share only a fictional
+reproduction when asking for help.
+
 ## Contribution and privacy
 
 Use only authorized input. Keep real personal, employer and participant records out of issues, pull requests and sample datasets. Reproduce bugs using invented data, include the release version and exact command, and verify changes with the supplied tests. This tool is not certified to make product-release, safety or financial decisions.
