@@ -81,13 +81,15 @@ shopfloor-insights generate sample.csv --count 240
 shopfloor-insights analyze sample.csv --day-start 7 --report report.html --output summary.json
 ```
 
-To analyze alternate CSV headers from a source checkout, supply a JSON mapping from each canonical field to one unique CSV header:
+To analyze alternate CSV headers from a source checkout, create a mapping draft, review it, then validate and use it. The `inspect` command is available on the development branch; it does not read or validate data rows.
 
 ```sh
-shopfloor-insights analyze examples/alternate-headers.csv --mapping examples/alternate-mapping.json
+python shopfloor.py inspect examples/alternate-headers.csv --mapping-output my-mapping.json
+python shopfloor.py inspect examples/alternate-headers.csv --mapping my-mapping.json
+python shopfloor.py analyze examples/alternate-headers.csv --mapping my-mapping.json
 ```
 
-The [input contract and fictional mapping example](docs/ENGINEERING_GUIDE.md#python-cli-column-mapping) describe validation. The browser mapping panel is unchanged.
+Review every suggested column and fill any `null` values in the draft before validation. Existing mapping files are never overwritten. The [input contract and fictional mapping example](docs/ENGINEERING_GUIDE.md#python-cli-column-mapping) describe validation. The browser mapping panel is unchanged.
 
 [Full documentation portal](https://faresnov.com/software/shopfloor-insights-docs) · [Reproducible benchmark data](https://faresnov.com/software/shopfloor-benchmarks). For source checkout use `python shopfloor.py`.
 

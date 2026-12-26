@@ -12,6 +12,62 @@ from . import __version__
 FIELDS = ("attempt_id", "timestamp", "line", "variant", "unit_id", "outcome", "fault")
 UTC = timezone.utc
 
+# Suggestions are deliberately conservative and never applied automatically.
+# The user must review the meaning of these columns in their own export.
+HEADER_ALIASES = {
+    "attempt_id": ("attempt id", "event", "event id", "test attempt id"),
+    "timestamp": ("recorded", "recorded at", "test timestamp", "event time"),
+    "line": ("production line", "station", "line id"),
+    "variant": ("sku", "product variant", "part number"),
+    "unit_id": ("serial", "serial number", "unit serial", "unit id"),
+    "outcome": ("result", "test result", "pass/fail"),
+    "fault": ("fault code", "fault, if any", "failure reason", "reason"),
+}
+
+
+def _header_key(label):
+    return "".join(char for char in label.casefold() if char.isalnum())
+
+
+def _read_header(reader):
+    header = [column.strip() for column in next(reader, [])]
+    if not header:
+        raise ValueError("CSV has no header row")
+    if not all(header):
+        raise ValueError("CSV contains an empty column name")
+    if len(set(header)) != len(header):
+        raise ValueError("Duplicate column names")
+    return header
+
+
+def inspect_csv(path, mapping=None):
+    """Inspect the header only; report suggestions, never infer an import mapping."""
+    with open(path, newline="", encoding="utf-8-sig") as stream:
+        header = _read_header(csv.reader(stream, strict=True))
+    normalized = [(column, _header_key(column)) for column in header]
+    candidates = {}
+    for field in FIELDS:
+        accepted = {_header_key(name) for name in (field, *HEADER_ALIASES[field])}
+        candidates[field] = [column for column, key in normalized if key in accepted]
+    # Even if an alias is added to two fields in future, don't suggest a shared column.
+    shared = Counter(column for matches in candidates.values() for column in matches)
+    suggested = {
+        field: matches[0] if len(matches) == 1 and shared[matches[0]] == 1 else None
+        for field, matches in candidates.items()
+    }
+    result = {
+        "headers": header,
+        "canonical_input": all(field in header for field in FIELDS),
+        "suggested_mapping": suggested,
+        "missing_fields": [field for field, matches in candidates.items() if not matches],
+        "ambiguous_fields": {field: matches for field, matches in candidates.items()
+                             if matches and suggested[field] is None},
+        "note": "Header only; review every suggestion and resolve null fields before analysis. Data rows were not validated.",
+    }
+    if mapping is not None:
+        result["validated_mapping"] = _mapped_columns(header, mapping)
+    return result
+
 def generate(path, count=240, seed=42):
     """Generate fictional, reproducible events; never use production information."""
     rng = random.Random(seed)
@@ -62,14 +118,19 @@ def _unique_mapping(pairs):
     return mapping
 
 
+def _load_mapping(path):
+    mapping = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique_mapping)
+    if not isinstance(mapping, dict):
+        raise ValueError("Column mapping must be a JSON object")
+    return mapping
+
+
 def read_records(path, mapping=None):
     """Read canonical records using optional field-to-header assignments."""
     unique, issues, valid = set(), Counter(), []
     with open(path, newline="", encoding="utf-8-sig") as stream:
         reader = csv.reader(stream, strict=True)
-        header = [column.strip() for column in next(reader, [])]
-        if not all(header):
-            raise ValueError("CSV contains an empty column name")
+        header = _read_header(reader)
         columns = _mapped_columns(header, mapping)
         positions = {field: header.index(column) for field, column in columns.items()}
         for values in reader:
@@ -153,6 +214,11 @@ def main(argv=None):
     sub=p.add_subparsers(dest="command",required=True)
     demo=sub.add_parser("generate")
     demo.add_argument("csv");demo.add_argument("--count",type=int,default=240);demo.add_argument("--seed",type=int,default=42)
+    inspect=sub.add_parser("inspect", help="Inspect CSV headers and draft or validate a column mapping")
+    inspect.add_argument("csv")
+    mapping_options=inspect.add_mutually_exclusive_group()
+    mapping_options.add_argument("--mapping-output", type=Path, help="Create a new JSON mapping draft; never overwrite an existing file")
+    mapping_options.add_argument("--mapping", type=Path, help="Validate an existing mapping against the CSV header")
     run=sub.add_parser("analyze");run.add_argument("csv");run.add_argument("--report");run.add_argument("--day-start",type=int,choices=range(24),default=7)
     run.add_argument("--line");run.add_argument("--variant");run.add_argument("--output",help="Write summary JSON to this path")
     run.add_argument("--mapping", type=Path, help="JSON object mapping each required field to a CSV header")
@@ -160,13 +226,19 @@ def main(argv=None):
     if a.command=="generate":
         if a.count<1: p.error("count must be positive")
         generate(a.csv,a.count,a.seed)
+    elif a.command=="inspect":
+        try:
+            result=inspect_csv(a.csv, _load_mapping(a.mapping) if a.mapping else None)
+            if a.mapping_output:
+                with a.mapping_output.open("x", encoding="utf-8") as stream:
+                    json.dump(result["suggested_mapping"], stream, indent=2)
+                    stream.write("\n")
+            print(json.dumps(result, indent=2))
+        except (OSError, ValueError, csv.Error) as error:
+            p.error(str(error))
     else:
         try:
-            mapping = None
-            if a.mapping is not None:
-                mapping = json.loads(a.mapping.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique_mapping)
-                if not isinstance(mapping, dict):
-                    raise ValueError("Column mapping must be a JSON object")
+            mapping = _load_mapping(a.mapping) if a.mapping is not None else None
             records,issues=read_records(a.csv, mapping)
         except (OSError, ValueError, csv.Error) as error:
             p.error(str(error))
