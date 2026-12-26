@@ -40,6 +40,19 @@ shopfloor-insights analyze examples/alternate-headers.csv --mapping examples/alt
 
 No changes to the browser mapping panel or the analytics metrics are needed.
 
+#### Preview and reuse a mapping
+
+On the development branch, `inspect` lists the headers and suggests a mapping without importing test records. Common aliases are case-insensitive and ignore punctuation for suggestions; the resulting mapping uses the exact trimmed header names. When more than one plausible header matches a field, or no header matches, the draft uses `null` and the report lists the ambiguous or missing field. Suggestions are not automatically applied and cannot establish that a column has the correct engineering meaning.
+
+```sh
+python shopfloor.py inspect examples/alternate-headers.csv --mapping-output my-mapping.json
+# Edit my-mapping.json if necessary; review all seven assignments.
+python shopfloor.py inspect examples/alternate-headers.csv --mapping my-mapping.json
+python shopfloor.py analyze examples/alternate-headers.csv --mapping my-mapping.json --output summary.json
+```
+
+`--mapping-output` creates a new file only. `--mapping` checks an existing recipe against the current header, useful when an export schema changes. Header inspection does not validate dates, outcomes, row lengths or duplicates; `analyze` still performs those checks before creating reports. Keep header names and mapping files containing confidential labels on an approved local drive. This feature is not yet included in the published PyPI release.
+
 
 ## 3. Interpret the metrics
 

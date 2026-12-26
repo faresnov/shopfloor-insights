@@ -35,6 +35,12 @@ with tempfile.TemporaryDirectory() as tmp:
     alternate.write_text(",".join(headers) + "\n" + "\n".join(lines[1:]) + "\n", encoding="utf-8")
     mapping = cwd / "mapping.json"
     mapping.write_text(json.dumps(dict(zip(fields, headers))), encoding="utf-8")
+    draft = cwd / "draft.json"
+    inspected = json.loads(subprocess.check_output([str(console), "inspect", str(alternate), "--mapping-output", str(draft)], cwd=cwd, text=True))
+    assert inspected["headers"] == headers and inspected["missing_fields"] == fields
+    assert json.loads(draft.read_text(encoding="utf-8")) == dict.fromkeys(fields)
+    checked = json.loads(subprocess.check_output([str(console), "inspect", str(alternate), "--mapping", str(mapping)], cwd=cwd, text=True))
+    assert checked["validated_mapping"] == dict(zip(fields, headers))
     mapped = subprocess.check_output([str(console), "analyze", str(alternate), "--mapping", str(mapping)], cwd=cwd, text=True)
     assert json.loads(mapped) == json.loads((cwd / "summary.json").read_text(encoding="utf-8"))
-print("Installed wheel, module entry point, console entry point, mapped CSV and offline CSV/report smoke tests passed.")
+print("Installed wheel, module entry point, console entry point, CSV preflight, mapped CSV and offline CSV/report smoke tests passed.")
