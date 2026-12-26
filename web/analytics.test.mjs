@@ -42,3 +42,20 @@ test('a repeated attempt ID is discarded even when the variant changes',()=>{
  assert.deepEqual(s.by_variant,{X:{PASS:0,FAIL:1},Y:{PASS:1,FAIL:0}});
  assert.equal(s.attempt_pass_pct,50);
 });
+
+test('engineering guide CSV walkthrough separates file errors from row exclusions', () => {
+  const guide = readFileSync(new URL('../docs/ENGINEERING_GUIDE.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const csv = guide.split('### Reproduce a CSV problem in the browser')[1].split('```csv\n')[1].split('```')[0];
+  assert.equal(parseCSV(csv).records.length, 2);
+  assert.throws(() => parseCSV(csv.replace(',fault', '')), {message: 'Missing columns: fault'});
+  assert.throws(() => parseCSV(csv.replace('ALIGN', '"ALIGN')), {message: 'Unclosed quoted CSV value.'});
+  const badDate = parseCSV(csv.replace('2026-01-01T08:01', '2026-02-30T08:01'));
+  assert.equal(badDate.issues.invalid_row, 1);
+  assert.equal(badDate.records.length, 1);
+  const duplicate = parseCSV(csv.replace('A2', 'A1'));
+  assert.equal(duplicate.issues.duplicate_attempt_id, 1);
+  assert.deepEqual(duplicate.records.map(r => r.unit_id), ['U1']);
+  const unlabeled = parseCSV(csv.replace('ALIGN', ''));
+  assert.equal(unlabeled.records.length, 2);
+  assert.equal(unlabeled.records[1].fault, 'UNCLASSIFIED');
+});
