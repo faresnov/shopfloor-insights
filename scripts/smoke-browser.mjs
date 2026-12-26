@@ -36,8 +36,11 @@ const harness=`
 `;
 const scratch=mkdtempSync(join(tmpdir(),'shopfloor-browser-'));
 const html=join(scratch,'smoke.html');
-writeFileSync(html,source.replace('</body>','<script>'+harness+'</script></body>'));
-const run=spawnSync(chrome,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--user-data-dir='+join(scratch,'profile'),'--virtual-time-budget=15000','--dump-dom',pathToFileURL(html).href],{encoding:'utf8',timeout:45000,maxBuffer:16*1024*1024,windowsHide:true});
+const end=source.lastIndexOf('</body>');
+if(end<0)throw Error('Built HTML has no closing body.');
+// A report template inside the bundled JavaScript contains its own closing body tag.
+writeFileSync(html,source.slice(0,end)+'<script>'+harness+'</script>'+source.slice(end));
+const run=spawnSync(chrome,['--headless=new','--enable-logging=stderr','--disable-gpu','--no-first-run','--no-default-browser-check','--user-data-dir='+join(scratch,'profile'),'--virtual-time-budget=15000','--dump-dom',pathToFileURL(html).href],{encoding:'utf8',timeout:45000,maxBuffer:16*1024*1024,windowsHide:true});
 const marker=run.stdout?.match(/<div id="smoke-result">([^<]*)<\/div>/)?.[1];
 if(run.error||run.status!==0||marker!=='SHOPFLOOR SMOKE PASS')throw Error((marker||run.error?.message||'No browser marker')+'\n'+(run.stderr||'').slice(-1500));
 console.log(marker);
