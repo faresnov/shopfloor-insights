@@ -21,6 +21,8 @@ jobs:
       - run: python benchmarks/run_benchmark.py --count 10000
       - run: node --test web/*.test.mjs
       - run: node scripts/build-browser.mjs
+      - name: Browser workspace smoke test
+        run: CHROME=$(command -v google-chrome) node scripts/smoke-browser.mjs
       - run: node scripts/package-windows.mjs
       - run: node scripts/benchmark.mjs 100000
   python-package:

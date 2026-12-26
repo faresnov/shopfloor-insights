@@ -113,3 +113,7 @@ Use only records you are authorized to process. Test-window FPY is not lifetime 
 Part of **[Faresnov Engineering](https://faresnov.com/engineering)** — related independent tools for battery telemetry, traceability, quality, fastening and other engineering workflows.
 
 [Release history](CHANGELOG.md) · [Pilot feedback](https://github.com/faresnov/shopfloor-insights/issues/new?template=pilot_feedback.yml) · [Issues](https://github.com/faresnov/shopfloor-insights/issues) · MIT · Developed by [Fares Al-Shubeilat](https://faresnov.com/).
+
+## Development source: improved engineering workspace
+
+The development branch adds a two-step mapped import, reusable connector JSON, view-only KPI presets, period investigations and repeatable report templates. See [Local engineering workspace](docs/LOCAL_WORKSPACE.md) for a tutorial and connector contribution contract. These changes are not part of the existing published v1.3.1 artifacts until a new release.
