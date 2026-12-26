@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "kind": "shopfloor-connector",
+  "name": "Synthetic test station export",
+  "mapping": {
+    "attempt_id": "Event",
+    "timestamp": "Recorded",
+    "line": "Station",
+    "variant": "Sku",
+    "unit_id": "Serial",
+    "outcome": "Result",
+    "fault": "Fault, if any"
+  }
+}

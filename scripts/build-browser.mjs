@@ -4,7 +4,7 @@ import {fixtureZip,workbookParts} from '../web/test-fixtures.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=read('web/index.html'),css=read('web/styles.css');
 const strip=s=>s.replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'');
-const modules=['analytics','engineering','importer','xlsx','history','report','cases'].map(n=>strip(read('web/'+n+'.mjs')));
+const modules=['analytics','engineering','importer','xlsx','history','report','cases','workspace'].map(n=>strip(read('web/'+n+'.mjs')));
 const app=strip(read('web/app.mjs')).replace("/* SAMPLE_CSV */ ''",JSON.stringify(read('examples/demo.csv')).replace(/</g,'\\u003c'));
 const out=html.replace('/* CSS */',()=>css).replace('/* SCRIPT */',()=>modules.join('\n')+'\n'+app);
 if(out.includes('\uFFFD'))throw Error('Unexpected replacement character in generated HTML; verify UTF-8 source encoding.');
