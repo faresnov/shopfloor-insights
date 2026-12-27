@@ -24,7 +24,7 @@ An independent, dependency-free, local-first engineering workspace for manufactu
 
 [Knowledge center](https://faresnov.com/knowledge-center) · [Live impact](https://faresnov.com/impact) · [Security policy](SECURITY.md)
 
-For quick individual calculations, see the **[free Engineering Toolbox](https://faresnov.com/tools/)**: OEE, FPY, takt, process capability, bottleneck modeling and more.
+For quick individual calculations, see the **[free Engineering Toolbox](https://faresnov.com/tools/)**: OEE, FPY, takt, process capability, bottleneck modeling and more. Follow the [manufacturing test data tutorial](https://faresnov.com/knowledge/manufacturing-test-data) to reproduce a synthetic nine-attempt benchmark, validate CSV or Excel imports, and interpret first-pass and latest-pass yield.
 
 ## Cite this software
 
